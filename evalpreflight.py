@@ -126,7 +126,9 @@ def patches(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(required=True)
+    from preflight_checks import dashboard, review, run_check, submission
+    parser.add_argument("--version", action="version", version="EvalPreflight 0.2.0")
+    sub = parser.add_subparsers(required=True, dest="command")
     data = sub.add_parser("splits", help="audit a train/test CSV manifest")
     data.add_argument("csv", type=Path)
     data.add_argument("--id", default="id")
@@ -140,12 +142,37 @@ def main():
     code.add_argument("--repo", type=Path, default=Path("."))
     code.add_argument("--base", default="HEAD")
     code.set_defaults(run=patches)
-    for command in (data, code):
+    pred = sub.add_parser("submission", help="compare predictions against a sample CSV")
+    pred.add_argument("sample", type=Path)
+    pred.add_argument("predictions", type=Path)
+    pred.add_argument("--key", action="append")
+    pred.add_argument("--kind", choices=["number", "probability", "label"], default="number")
+    pred.set_defaults(run=submission)
+    audit = sub.add_parser("review", help="flag possible holdout use in Python source")
+    audit.add_argument("source", type=Path)
+    audit.add_argument("--train", action="append")
+    audit.add_argument("--holdout", action="append")
+    audit.set_defaults(run=review)
+    runner = sub.add_parser("run", help="execute trusted regression suites in fresh clones")
+    runner.add_argument("tests", type=Path)
+    runner.add_argument("solution", type=Path)
+    runner.add_argument("--repo", type=Path, default=Path("."))
+    runner.add_argument("--base", default="HEAD")
+    runner.add_argument("--image", help="locally available Docker image pinned by digest")
+    runner.add_argument("--trusted", action="store_true")
+    runner.add_argument("--verbose", action="store_true")
+    runner.add_argument("--failure", type=int, default=1)
+    runner.add_argument("--timeout", type=int, default=300)
+    runner.set_defaults(run=run_check)
+    for command in (data, code, pred, audit, runner):
+        command.add_argument("--html", type=Path, help="create a new offline report")
         command.add_argument("--json", action="store_true")
     args = parser.parse_args()
     try:
         result = args.run(args)
-    except (ValueError, OSError, csv.Error) as exc:
+        if args.html:
+            dashboard(args.html, args.command, result)
+    except (ValueError, OSError, csv.Error, SyntaxError, subprocess.TimeoutExpired) as exc:
         print(json.dumps({"error": str(exc)}) if args.json else f"ERROR: {exc}", file=sys.stderr)
         return 2
     failed = bool(result["issues"])
