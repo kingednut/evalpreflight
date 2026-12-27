@@ -127,7 +127,7 @@ def patches(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     from preflight_checks import dashboard, review, run_check, submission
-    parser.add_argument("--version", action="version", version="EvalPreflight 0.2.0")
+    parser.add_argument("--version", action="version", version="EvalPreflight 0.2.1")
     sub = parser.add_subparsers(required=True, dest="command")
     data = sub.add_parser("splits", help="audit a train/test CSV manifest")
     data.add_argument("csv", type=Path)
@@ -145,6 +145,7 @@ def main():
     pred = sub.add_parser("submission", help="compare predictions against a sample CSV")
     pred.add_argument("sample", type=Path)
     pred.add_argument("predictions", type=Path)
+    pred.add_argument("--unordered", action="store_true", help="match rows by unique key regardless of order")
     pred.add_argument("--key", action="append")
     pred.add_argument("--kind", choices=["number", "probability", "label"], default="number")
     pred.set_defaults(run=submission)

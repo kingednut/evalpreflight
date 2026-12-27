@@ -36,7 +36,7 @@ evalpreflight submission sample_submission.csv submission.csv --kind probability
 evalpreflight submission template.csv output.csv --key store --key date --kind number
 ```
 
-Requires the exact header and sample order. Default key is the first column. Repeat --key for composite IDs. All other columns are predictions. Numeric mode rejects NaN and infinity. Probability checks individual values in [0,1], without requiring a sum of one. Label mode allows any nonblank string. Record numbers include the header. No ground truth is needed or scored.
+By default, the header and row order must match the template. If the competition permits shuffled rows, use `evalpreflight submission sample.csv predictions.csv --unordered`. This compares unique keys, including composite keys. Duplicate, missing and unknown keys still fail. Column order remains strict. Default key is the first column. Repeat --key for composite IDs. All other columns are predictions. Numeric mode rejects NaN and infinity. Probability checks individual values in [0,1], without requiring a sum of one. Label mode allows any nonblank string. Record numbers include the header. No ground truth is needed or scored.
 
 ## Review a Python pipeline
 

@@ -22,6 +22,21 @@ class Checks(Sandbox):
         self.check(2, "submission", "s", "s")
         self.check(0, "submission", "s", "s", "--key", "id", "--key", "k")
 
+    def test_permutation(self):
+        self.write("s", "id,k,v\na,1,0\na,2,0\n")
+        self.write("p", "id,k,v\na,2,1\na,1,2\n")
+        args = ("submission", "s", "p", "--key", "id", "--key", "k")
+        self.assertIn("key_order", self.check(1, *args)["issues"])
+        self.check(0, *args, "--unordered")
+
+    def test_unordered_validation(self):
+        self.write("s", "id,v\n01,0\n02,0\n")
+        for text, issue in [("01,1\n01,2", "duplicate_key"), ("02,0\n1,0", "unexpected_key"),
+                            ("02,nan\n01,1", "invalid_number"), ("01,1", "missing_key"),
+                            ("02,1\n01,2\n03,0", "extra_row")]:
+            self.write("p", "id,v\n" + text)
+            self.assertIn(issue, self.check(1, "submission", "s", "p", "--unordered")["issues"])
+
     def test_missing(self):
         self.write("s", "id,v\na,1\nb,2\n")
         self.write("p", "id,v\na,\n")

@@ -13,6 +13,7 @@ import tempfile
 def submission(a):
     issues = {}
     seen = set()
+    actual = {}
     count = 0
 
     def flag(code, n):
@@ -51,7 +52,12 @@ def submission(a):
             if len(y) != len(columns):
                 flag("field_count", n)
                 continue
-            if tuple(y[i] for i in indices) != key:
+            submitted = tuple(y[i] for i in indices)
+            if a.unordered:
+                if submitted in actual:
+                    flag("duplicate_key", n)
+                actual.setdefault(submitted, n)
+            elif submitted != key:
                 flag("key_order", n)
             values = [y[i].strip() for i in targets]
             if not all(values):
@@ -66,6 +72,13 @@ def submission(a):
                     continue
                 if a.kind == "probability" and any(v < 0 or v > 1 for v in numbers):
                     flag("outside_probability_range", n)
+        if a.unordered:
+            for submitted, line in actual.items():
+                if submitted not in seen:
+                    flag("unexpected_key", line)
+            missing = len(seen.difference(actual))
+            if missing:
+                issues["missing_key"] = {"count": missing}
         if not count:
             raise ValueError("empty sample")
     return {"summary": {"records_compared": count, "targets": len(targets)}, "issues": issues}
